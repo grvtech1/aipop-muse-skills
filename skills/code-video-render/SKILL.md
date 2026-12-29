@@ -61,10 +61,10 @@ Always look at stills before you render the whole video. Expect one to one and a
 
 If the check fails, look for a clock or unseeded random first. Then look at the browser: by default Chromium redraws only the parts that changed, which moves edge pixels by a few levels. The flag `--disable-partial-raster` in the script prevents this.
 
-The encoding is H.264, `yuv420p`, BT.709 with limited range. The colours must be converted **and** labelled:
+The encoding is H.264, `yuv420p`, BT.709 with limited range. The colours must be converted **and** labelled (newer ffmpeg keeps two of the labels only when the filter sets them, so `setparams` is needed):
 
 ```
--vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -crf 16
+-vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv" -c:v libx264 -crf 16
 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv -movflags +faststart
 ```
 
@@ -105,7 +105,9 @@ ffprobe -v error -count_frames -select_streams v -show_entries stream=codec_name
 ffmpeg -i file.mp4 -vf "fps=10,scale=90:160,format=gray,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=motion.txt" -f null -
 ```
 
-It writes the average change, 0 to 255, for each tenth of a second. A delivery needs an average of **4 or more**, which a travelling camera gives. A 2 s stretch that averages under 1 is a warning: look there for a dead stretch that the beat table does not hold on purpose. Light paper with one small moving object gives far less: our small example averages 1.3, so it shows the method, not the pace of a delivery. Look at the frames before you change anything, and never add movement only to raise the number.
+It writes the average change, 0 to 255, for each tenth of a second. A delivery needs an average of **4 or more**. A 2 s stretch that averages under 1 is a warning: look there for a dead stretch that the beat table does not hold on purpose. Look at the frames before you change anything, and never add movement only to raise the number.
+
+Motion must come from objects doing what the words say, and from camera moves that go to what is being said, never from drifting or shaking the whole frame. Captions, source labels, the presenter and any progress bar never move.
 
 ## 7. If you cannot render
 

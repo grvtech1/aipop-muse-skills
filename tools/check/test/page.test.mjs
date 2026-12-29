@@ -141,11 +141,33 @@ ${contract ? `window.seek=(t)=>{${seek}};` : ''}</script>`);
     assert.equal(found.until, 2);
   });
 
-  test('a text that never stands still is reported as not checked', async () => {
+  test('a text that never stands still, but stays inside, is only a warning', async () => {
     await only({
       svg: `<g id="g">${words(100, 800, 'always moving')}</g>`, duration: 3,
-      seek: "document.getElementById('g').setAttribute('transform','translate('+(t*200)+' 0)')",
+      seek: "document.getElementById('g').setAttribute('transform','translate('+(t*100)+' 0)')",
     }, ['WARN moving']);
+  });
+
+  // The whole picture drifts or sways, as a camera that never stops does.
+  const camera = (svg, transform) => ({ svg: `<g id="cam">${svg}</g>`, duration: 4, seek: `document.getElementById('cam').setAttribute('transform',${transform})` });
+
+  test('a camera drift that pushes text past the frame edge fails', async () => {
+    const found = await run(camera(words(400, 800, 'carried off the edge'), "'translate('+(t*150)+' 0)'"));
+    assert.ok(brief(found).includes('FAIL off-screen'), JSON.stringify(found));
+  });
+
+  test('a camera drift that carries text out of the zones fails', async () => {
+    const found = await run(camera(words(300, 900, 'carried up'), "'translate(0 '+(-t*140)+')'"));
+    assert.ok(brief(found).includes('FAIL zone'), JSON.stringify(found));
+  });
+
+  test('a camera that sways the whole frame fails when text leaves the zones', async () => {
+    const found = await run(camera(words(420, 800, 'swaying words'), "'translate('+(260*Math.sin(t*Math.PI/1.2))+' 0)'"));
+    assert.ok(found.some((f) => f.level === 'FAIL' && ['zone', 'off-screen'].includes(f.what)), JSON.stringify(found));
+  });
+
+  test('one camera move that ends in place is not a fault', async () => {
+    await only(camera(words(100, 800, 'moved once'), "'translate('+(t<1?0:t>1.8?0:-700*Math.sin((t-1)/0.8*Math.PI))+' 0)'"), []);
   });
 
   test('a text hidden behind a shape is a warning, not a zone fault', async () => {
@@ -157,7 +179,53 @@ ${contract ? `window.seek=(t)=>{${seek}};` : ''}</script>`);
   });
 
   test('nothing to read, or words drawn on a canvas, cannot pass silently', async () => {
-    await only({ html: '<canvas width="1080" height="1920" style="position:absolute"></canvas>' }, ['WARN canvas', 'WARN no-text']);
+    await only({ html: '<canvas width="1080" height="1920" style="position:absolute"></canvas>' }, ['WARN canvas', 'FAIL no-text']);
+  });
+
+  test('a marker stroke behind half a line is not its box, in SVG and HTML', async () => {
+    await only({ svg: `${paper(150, 700, 700)}<rect class="marker" x="165" y="710" width="330" height="70" fill="#F4CF4B"/>${words(170, 765, 'Half of this line is marked')}` }, []);
+    await only({ html: '<div class="marker" style="left:100px;top:700px;width:300px;height:70px;background:#F4CF4B">Half of this line is marked</div>' }, []);
+  });
+
+  test('an empty page fails', async () => {
+    await only({}, ['FAIL no-text']);
+  });
+
+  test('words the check cannot read never end in PASS', async () => {
+    const shown = words(100, 600, 'ordinary words');
+    const host = (mode) => `document.getElementById('h').attachShadow({mode:'${mode}'}).innerHTML='<p>hidden words</p>'`;
+    for (const parts of [
+      { html: '<div id="h" style="left:100px;top:900px"></div>', seek: `if(!document.getElementById('h').shadowRoot){${host('open')}}` },
+      { html: `<div id="h" style="left:100px;top:900px"></div><script>${host('closed')}</script>` },
+      { html: '<iframe srcdoc="&lt;p>framed words&lt;/p>" style="position:absolute;left:100px;top:900px"></iframe>' },
+      { html: '<style>#a::after{content:"words from CSS"}</style><div id="a" style="left:100px;top:900px"></div>' },
+      { svg: `<defs><text id="d" font-size="60">used words</text></defs><use href="#d" x="100" y="900"/>` },
+    ]) {
+      const alone = brief(await run(parts));
+      assert.ok(alone.includes('FAIL unread') && alone.includes('FAIL no-text'), JSON.stringify([parts, alone]));
+      const mixed = brief(await run({ ...parts, svg: `${parts.svg ?? ''}${shown}` }));
+      assert.deepEqual(mixed, ['FAIL unread'], JSON.stringify([parts, mixed]));
+    }
+    await only({ svg: shown, html: '<style>body::after{content:"words on the body"}</style>' }, ['FAIL unread']);
+    await only({ svg: shown, html: '<style>#a::after{content:"";display:block;width:9px;height:9px}</style><div id="a"></div>' }, []);
+  });
+
+  test('a seek that swallows its own error fails', async () => {
+    const [found] = await only({ svg: words(100, 800, 'still here'), seek: 'try{drawTheRest(t)}catch(e){}' }, ['FAIL seek-error']);
+    assert.match(found.text, /drawTheRest/);
+  });
+
+  test('a text that keeps moving is still checked for size and place', async () => {
+    const drift = "document.getElementById('g').setAttribute('transform','translate('+(t*100)+' 0)')";
+    await only({ svg: `<g id="g">${words(100, 800, 'drifting tiny', 30)}</g>`, seek: drift, duration: 3 }, ['FAIL text-size', 'WARN moving']);
+    await only({ svg: `<g id="g">${words(100, 100, 'drifting high')}</g>`, seek: drift, duration: 3 }, ['FAIL zone', 'WARN moving']);
+  });
+
+  test('a text that grows in from small is not called small', async () => {
+    await only({
+      svg: `<g id="g">${words(0, 0, 'grows in')}</g>`, duration: 3,
+      seek: "const s=Math.min(1,0.5+t/0.8);document.getElementById('g').setAttribute('transform','translate(200 800) scale('+s+')')",
+    }, []);
   });
 
   test('a page without the contract, and a missing file, fail', async () => {

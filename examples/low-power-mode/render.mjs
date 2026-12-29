@@ -49,7 +49,7 @@ try {
     for (const t of times) await writeFile(path.join(out, `still-${t.toFixed(2)}s.png`), await shot(t));
   } else {
     const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', String(fps), '-i', '-',
-      '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-crf', '16', '-preset', 'medium',
+      '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv', '-c:v', 'libx264', '-crf', '16', '-preset', 'medium',
       '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', '-movflags', '+faststart', out],
     { stdio: ['pipe', 'inherit', 'inherit'] });
     const closed = once(ffmpeg, 'close');

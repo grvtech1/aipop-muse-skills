@@ -1,6 +1,6 @@
 # Licence for the code
 
-This licence covers the files in `examples/` that end in `.html` or `.mjs`, and the code pieces and commands inside the text files.
+This licence covers the files in `examples/` that end in `.html` or `.mjs`, the `.mjs` files in `tools/check/`, and the code pieces and commands inside the text files.
 
 ## MIT License
 

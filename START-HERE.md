@@ -65,7 +65,7 @@ For a full video, in one folder named after the topic:
 5. `cover-v1.png`: a still of the strongest moment.
 6. `NOTES-v1.md`: filled in from [templates/delivery-notes.md](templates/delivery-notes.md).
 
-Before you hand them over, run [the check](tools/check/README.md) on each video and on the page, and paste its output into the notes.
+Before you hand them over, run [the check](tools/check/README.md) on each video, and with `--page` on the page: the page check is required whenever the video is built from a page. Paste the output into the notes.
 
 ## When you cannot do something
 

@@ -46,6 +46,17 @@ const CAPTIONS = [                                   // * marks the key word
   { from: 1.6, to: 4.0, lines: ['har kamre ki', 'light *on* hai.'] },
   { from: 4.0, to: 7.2, lines: ['Ye mode khaali kamron', 'ki light *bujhata* hai.'] },
 ];
+// The camera. The tip of the roof stays just under the captions, so a push grows downwards.
+// size: how large; x: which point of the desk is in the middle. One move at a time, then it holds.
+const START = { size: 1.38, x: 540 };
+const MOVES = [
+  { from: 0.00, to: 0.60, size: 0.72, x: 540 },  // back to the whole house, for the roof ("ghar")
+  { from: 0.75, to: 1.60, size: 1.38, x: 540 },  // in to the rooms ("har kamre"), then still while they light
+  { from: 2.65, to: 3.50, size: 0.74, x: 540 },  // back: every light is "on"
+  { from: 3.60, to: 4.40, size: 1.00, x: 680 },  // towards the switch ("mode")
+  { from: 4.90, to: 5.75, size: 1.00, x: 400 },  // towards the one room that will stay lit
+  { from: 6.45, to: 7.15, size: 0.80, x: 540 },  // the result: one light left
+];
 
 // ---------- 2. Small helpers. Everything is calculated from t. ----------
 const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -141,10 +152,12 @@ function modeStrip(t) {                              // slides in from the left,
     </g>`;
 }
 
-function cameraAt(t) {                               // push in on "kamre", pull back when the strip comes
-  const near = travel(part(t, 1.15, 0.7)) - travel(part(t, 3.55, 0.65));
-  const scale = mix(1, 1.2, near);
-  return `translate(540 ${mix(850, 942, near).toFixed(2)}) scale(${scale.toFixed(5)}) translate(-540 -850)`;
+function cameraAt(t) {                               // the moves of the table, one after another
+  const view = MOVES.reduce((at, move) => {
+    const p = travel(part(t, move.from, move.to - move.from));
+    return { size: mix(at.size, move.size, p), x: mix(at.x, move.x, p) };
+  }, START);
+  return `translate(540 440) scale(${view.size.toFixed(5)}) translate(${(-view.x).toFixed(2)} -436)`;
 }
 
 function caption(t) {

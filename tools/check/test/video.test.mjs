@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { finding, format, hidePaths, summarise } from '../report.mjs';
-import { checkVideo, judgeAudio, judgeMotion } from '../video.mjs';
+import { checkVideo, judgeAudio, judgeDecode, judgeMotion } from '../video.mjs';
 import { makeVideo, remove, runCli, tempDir, tone } from './media.mjs';
 
 const names = (findings, level) => findings.filter((f) => !level || f.level === level).map((f) => f.what);
@@ -36,16 +36,37 @@ describe('report', () => {
 describe('audio limits', () => {
   const good = { lufs: -14, peak: -1.5, tail: 0.1 };
   test('passes at the edges', () => {
-    for (const change of [{}, { lufs: -15 }, { lufs: -13 }, { peak: -1 }, { tail: 0.3 }]) {
+    for (const change of [{}, { lufs: -14.5 }, { lufs: -13.5 }, { peak: -1 }, { tail: 0.3 }]) {
       assert.deepEqual(judgeAudio({ ...good, ...change }), [], JSON.stringify(change));
     }
   });
   test('fails outside them', () => {
-    assert.deepEqual(names(judgeAudio({ ...good, lufs: -15.1 })), ['loudness']);
-    assert.deepEqual(names(judgeAudio({ ...good, lufs: -12.9 })), ['loudness']);
+    assert.deepEqual(names(judgeAudio({ ...good, lufs: -14.6 })), ['loudness']);
+    assert.deepEqual(names(judgeAudio({ ...good, lufs: -13.4 })), ['loudness']);
     assert.deepEqual(names(judgeAudio({ ...good, peak: -0.9 })), ['true-peak']);
     assert.deepEqual(names(judgeAudio({ ...good, tail: 0.4 })), ['silent-end']);
     assert.deepEqual(names(judgeAudio({ lufs: -Infinity, peak: -Infinity, tail: 3 })), ['loudness', 'silent-end']);
+  });
+});
+
+describe('the numbers of the pack', () => {
+  test('loudness and peak are those of captions-and-sound', () => {
+    const skill = readFileSync(new URL('../../../skills/captions-and-sound/SKILL.md', import.meta.url), 'utf8');
+    const [, lufs, range, peak] = skill.match(/(-\d+) LUFS, plus or minus ([\d.]+), with a true peak of at most (-\d+) dBTP/).map(Number);
+    const good = { lufs, peak, tail: 0 };
+    assert.deepEqual(judgeAudio({ ...good, lufs: lufs - range }), []);
+    assert.deepEqual(names(judgeAudio({ ...good, lufs: lufs - range - 0.1 })), ['loudness']);
+    assert.deepEqual(names(judgeAudio({ ...good, peak: peak + 0.1 })), ['true-peak']);
+  });
+});
+
+describe('a whole file', () => {
+  test('every frame of its length must decode, without errors', () => {
+    const whole = { frames: 600, expected: 600, error: '' };
+    assert.deepEqual(judgeDecode(whole), []);
+    assert.deepEqual(judgeDecode({ ...whole, frames: 598 }), []);
+    assert.deepEqual(names(judgeDecode({ ...whole, frames: 300 })), ['frames']);
+    assert.deepEqual(names(judgeDecode({ ...whole, error: 'partial file' })), ['decode']);
   });
 });
 
@@ -126,6 +147,44 @@ describe('video files', () => {
     const { findings } = await checkVideo(file);
     assert.deepEqual(names(findings, 'FAIL'), ['file']);
     assert.ok(!findings[0].text.includes(dir), findings[0].text);
+  });
+
+  test('a file cut in half fails, although its header still says the full length', async () => {
+    const file = makeVideo(dir, 'whole.mp4', { parts: [['moving', 4]], faststart: true });
+    const half = path.join(dir, 'half-file.mp4');
+    const bytes = readFileSync(file);
+    writeFileSync(half, bytes.subarray(0, Math.floor(bytes.length / 2)));
+    const found = names((await checkVideo(half)).findings, 'FAIL');
+    assert.ok(found.includes('frames'), found.join());
+    assert.ok(found.includes('decode'), found.join());
+  });
+
+  test('a video that is not labelled bt709 is a warning', async () => {
+    const file = makeVideo(dir, 'plain.mp4', { labelled: false });
+    const { findings } = await checkVideo(file);
+    assert.deepEqual(findings.map((f) => [f.level, f.what]), [['WARN', 'colour']]);
+  });
+
+  test('the encoding settings of the pack give a labelled file', async () => {
+    const root = new URL('../../../', import.meta.url);
+    const skill = readFileSync(new URL('skills/code-video-render/SKILL.md', root), 'utf8');
+    const render = readFileSync(new URL('examples/low-power-mode/render.mjs', root), 'utf8');
+    const filter = skill.match(/-vf "(scale=[^"]+)"/)[1];
+    assert.ok(render.includes(`'${filter}'`), 'render.mjs uses the filter of the skill');
+    const labels = skill.match(/-color_primaries \S+ -color_trc \S+ -colorspace \S+ -color_range \S+/)[0].split(' ');
+    const file = path.join(dir, 'as-the-pack.mp4');
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-t', '1', '-i', 'testsrc2=size=1080x1920:rate=30', '-vf', filter, '-c:v', 'libx264', '-preset', 'ultrafast', ...labels, file]);
+    assert.ok(!names((await checkVideo(file)).findings).includes('colour'));
+  });
+
+  test('command line: an empty argument is wrong use, never a skipped check', () => {
+    const file = makeVideo(dir, 'cli-empty.mp4');
+    for (const args of [['--page', ''], [file, '--page', ''], [''], ['', '--page', 'x.html']]) {
+      const result = runCli(...args);
+      assert.equal(result.status, 1, JSON.stringify(args));
+      assert.match(result.stderr, /^Usage:/, JSON.stringify(args));
+      assert.equal(result.stdout, '');
+    }
   });
 
   test('command line: exit 1 and one line per fault', () => {

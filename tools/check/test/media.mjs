@@ -15,13 +15,15 @@ const MOVING = (size, rate) => `testsrc2=size=${size}:rate=${rate},scroll=horizo
 const STILL = (size, rate) => `color=c=0xEAD9B8:size=${size}:rate=${rate}`;
 
 // parts: list of [kind, seconds]; audio: an ffmpeg lavfi source with its own length, or null.
-export function makeVideo(dir, name, { size = '1080x1920', rate = 30, codec = 'libx264', pixFmt = 'yuv420p', parts = [['moving', 3]], audio = null } = {}) {
+export function makeVideo(dir, name, { size = '1080x1920', rate = 30, codec = 'libx264', pixFmt = 'yuv420p', parts = [['moving', 3]], audio = null, labelled = true, faststart = false } = {}) {
   const file = path.join(dir, name);
   const inputs = parts.flatMap(([kind, seconds]) => ['-f', 'lavfi', '-t', String(seconds), '-i', (kind === 'moving' ? MOVING : STILL)(size, rate)]);
   const sound = audio ? ['-f', 'lavfi', '-i', audio] : [];
-  const join = `${parts.map((_, i) => `[${i}:v]`).join('')}concat=n=${parts.length}:v=1:a=0[v]`;
+  const label = labelled ? ',setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv' : '';
+  const join = `${parts.map((_, i) => `[${i}:v]`).join('')}concat=n=${parts.length}:v=1:a=0${label}[v]`;
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, ...sound, '-filter_complex', join, '-map', '[v]',
     ...(audio ? ['-map', `${parts.length}:a`, '-c:a', 'aac', '-b:a', '192k'] : []),
+    ...(faststart ? ['-movflags', '+faststart'] : []),
     '-c:v', codec, ...(codec === 'libx264' ? ['-preset', 'ultrafast'] : []), '-pix_fmt', pixFmt, file]);
   return file;
 }

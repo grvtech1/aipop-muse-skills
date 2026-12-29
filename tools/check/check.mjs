@@ -13,7 +13,7 @@ function parse(args) {
   const at = args.indexOf('--page');
   const page = at < 0 ? null : args[at + 1];
   const rest = args.filter((_, i) => at < 0 || (i !== at && i !== at + 1));
-  const bad = page === undefined || rest.length > 1 || rest.some((a) => a.startsWith('--')) || (!page && !rest.length);
+  const bad = args.includes('') || page === undefined || rest.length > 1 || rest.some((a) => a.startsWith('--')) || (!page && !rest.length);
   return bad ? null : { video: rest[0], page };
 }
 

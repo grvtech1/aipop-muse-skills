@@ -9,7 +9,7 @@ One job: find what is wrong before the owner does. A clean list does not prove t
 
 ## Part 1. Your own checks
 
-First run [the check](../../tools/check/README.md) on the video and the page, and paste its output into the delivery notes. It finds only mechanical faults.
+First run [the check](../../tools/check/README.md) on the video and, with `--page`, on the page (required whenever the video is built from a page), and paste its output into the delivery notes. It finds only mechanical faults.
 
 Look at real output, not at your code. Make these first:
 

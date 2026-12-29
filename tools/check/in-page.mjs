@@ -8,6 +8,14 @@ export function collect() {
   const isSvg = (element) => element instanceof SVGElement;
   const styleOf = (element) => getComputedStyle(element);
 
+  // Whether the element or a parent has the word in its id or class.
+  const named = (element, word) => {
+    for (let e = element; e && e !== document.body; e = e.parentElement) {
+      if (word.test(`${e.id} ${e.getAttribute('class') ?? ''}`)) return true;
+    }
+    return false;
+  };
+
   // Rotation and scale from the element up to the frame.
   const matrixOf = (element) => {
     if (isSvg(element) && element.getScreenCTM?.()) return element.getScreenCTM();
@@ -69,10 +77,10 @@ export function collect() {
     const framed = !svg && (style.backgroundImage !== 'none' || (style.borderTopStyle !== 'none' && parseFloat(style.borderTopWidth) > 0));
     if (fade * Math.max(fill, framed ? 1 : 0) < 0.5) return [];
     const opaque = fade * fill >= 0.95 && !(svg && style.fill.startsWith('url('));
-    return [{ element, order: order.get(element), quad: quadOf(element), opaque, boxy: !svg || isBoxy(element) }];
+    return [{ element, order: order.get(element), quad: quadOf(element), opaque, boxy: !svg || isBoxy(element), marker: named(element, /marker/i) }];
   });
 
-  const cards = new Map(surfaces.filter((s) => !isSvg(s.element)).map((s) => [s.element, s.quad]));
+  const cards = new Map(surfaces.filter((s) => !isSvg(s.element) && !s.marker).map((s) => [s.element, s.quad]));
   const cardOf = (element) => {
     for (let e = element; e && !isSvg(e); e = e.parentElement) {
       if (cards.has(e)) return cards.get(e);
@@ -124,13 +132,6 @@ export function collect() {
     while (e.parentElement && ['inline', 'contents'].includes(styleOf(e).display)) e = e.parentElement;
     return e;
   };
-  const isCaption = (element) => {
-    for (let e = element; e && e !== document.body; e = e.parentElement) {
-      if (/caption/i.test(`${e.id} ${e.getAttribute('class') ?? ''}`)) return true;
-    }
-    return false;
-  };
-
   const measure = (node) => {
     const element = node.parentElement, from = node.data.search(/\S/);
     if (from < 0 || element.closest(NOT_DRAWN)) return null;
@@ -178,7 +179,7 @@ export function collect() {
       content: pieces.map((p) => p.data).join('').replace(/\s+/g, ' ').trim(),
       order: order.get(group),
       end: order.get(group) + group.querySelectorAll('*').length,
-      caption: isCaption(group),
+      caption: named(group, /caption/i),
       align,
       size: Math.min(...pieces.map((p) => p.size)),
       boxes: pieces.flatMap((p) => p.boxes),
@@ -192,5 +193,33 @@ export function collect() {
     const { width, height } = c.getBoundingClientRect();
     return width * height > 10000 && styleOf(c).visibility === 'visible';
   });
-  return { texts, surfaces: surfaces.map(({ element, ...surface }) => surface), canvas };
+  // Words that are drawn but are not text nodes of the page: they would pass unchecked.
+  const hasWords = (root) => {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      if (node.data.trim() && !node.parentElement?.closest('style,script')) return true;
+    }
+    return false;
+  };
+  const generated = (element) => ['::before', '::after'].filter((which) => {
+    const { content, display, visibility, opacity } = getComputedStyle(element, which);
+    return !content.startsWith('url(') && /"[^"]*[^"\s][^"]*"|counters?\(/.test(content)
+      && display !== 'none' && visibility === 'visible' && opacity !== '0';
+  });
+  const unreadIn = (element) => {
+    const style = styleOf(element);
+    if (element.closest(NOT_DRAWN) || style.display === 'none' || style.visibility !== 'visible' || opacityOf(element) < 0.1) return [];
+    const found = generated(element).map((which) => `CSS ${which} content`);
+    if (element.shadowRoot && hasWords(element.shadowRoot)) found.push('a shadow root');
+    if (element.matches('iframe,frame,object,embed') && element.getClientRects().length) found.push('a frame (iframe, object, embed)');
+    if (element.tagName === 'use') {
+      const id = (element.getAttribute('href') ?? element.getAttribute('xlink:href') ?? '').replace('#', '');
+      const target = document.getElementById(id);
+      if (target && (target.matches('text') || target.querySelector('text'))) found.push('an SVG <use> of a text');
+    }
+    return found;
+  };
+  const unread = [...new Set([document.documentElement, document.body, ...document.body.querySelectorAll('*')].flatMap(unreadIn))];
+
+  return { texts, surfaces: surfaces.map(({ element, ...surface }) => surface), canvas, unread };
 }

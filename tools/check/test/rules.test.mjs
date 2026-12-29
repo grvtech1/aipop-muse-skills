@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import { corners, judgeOverlaps, judgePlace, judgeText, overlapDepth, readMinSize, samePlace, toLines, visibility, ZONES } from '../rules.mjs';
+import { corners, LONGEST_MOVE, judgeOverlaps, judgePlace, judgeText, overlapDepth, readMinSize, samePlace, smallSamples, toLines, visibility, ZONES } from '../rules.mjs';
 
 const skill = readFileSync(new URL('../../../skills/paper-desk-look/SKILL.md', import.meta.url), 'utf8');
 const box = (x, y, w, h, angle = 0) => ({ cx: x + w / 2, cy: y + h / 2, w, h, angle });
@@ -20,6 +20,10 @@ describe('the pack is the source of the numbers', () => {
     assert.ok(row('Right rail').includes(`below about ${ZONES.rail.below}`));
     assert.ok(row('Right rail').includes(`left of x ${ZONES.rail.right}`));
     assert.ok(row("Presenter's place").includes(`x ${ZONES.presenter.x} to 1080, y ${ZONES.presenter.y} to 1920`));
+  });
+  test('the longest camera move is the one written in motion-with-a-job', () => {
+    const motion = readFileSync(new URL('../../../skills/motion-with-a-job/SKILL.md', import.meta.url), 'utf8');
+    assert.equal(LONGEST_MOVE, Number(motion.match(/A camera move takes [\d.]+ to ([\d.]+) s/)[1]));
   });
   test('the smallest text size is read from the skill file', () => {
     assert.equal(readMinSize(), Number(skill.match(/No text below (\d+) px/)[1]));
@@ -94,6 +98,12 @@ describe('place of one text', () => {
     const strip = { order: 5, opaque: true, quad: corners(box(260, 690, 500, 80)) };
     assert.deepEqual(place(text(170, 700, 500, 60), [strip]), ['out-of-box']);
   });
+  test('a highlight stroke named "marker" is never the box, however long', () => {
+    const strip = { order: 5, opaque: true, quad: corners(box(150, 690, 560, 80)) };
+    const marker = { order: 6, opaque: true, marker: true, quad: corners(box(170, 700, 280, 62)) };
+    assert.deepEqual(place(text(170, 700, 500, 60), [strip, marker]), []);
+    assert.deepEqual(place(text(170, 700, 500, 60), [marker]), []);
+  });
   test('a marker behind one word is not taken for the box', () => {
     const marker = { order: 6, opaque: true, quad: corners(box(170, 702, 110, 56)) };
     const strip = { order: 5, opaque: true, quad: corners(box(150, 690, 560, 80)) };
@@ -102,6 +112,13 @@ describe('place of one text', () => {
 });
 
 describe('the words themselves', () => {
+  test('a small size counts at rest, at every sample, or for two samples in a row', () => {
+    const run = (flags) => smallSamples([...flags].map((c, i) => ({ index: i, t: i / 2, small: c !== '.', atRest: c === 'R' }))).map((s) => s.t);
+    assert.deepEqual(run('.R..'), [0.5]);
+    assert.deepEqual(run('mmmm'), [0, 0.5, 1, 1.5]);
+    assert.deepEqual(run('.mm.'), [0.5, 1]);
+    assert.deepEqual(run('m...'), [], 'a thing that lands from small');
+  });
   test('smaller than the pack allows', () => {
     assert.deepEqual(whats(judgeText(text(100, 700, 300, 30, { size: 30 }))), ['text-size']);
     assert.deepEqual(judgeText(text(100, 700, 300, 44, { size: 44 })), []);

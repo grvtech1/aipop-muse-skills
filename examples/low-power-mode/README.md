@@ -90,6 +90,7 @@ Frame 0 (the almost empty battery), 11.6 s (one lit room, five dark ones, the st
 
 | Time in `index.html` | Time in the video | What to notice |
 |---|---|---|
+| 0 to 7.15 s | 4.8 to 11.95 s | The camera makes one move at a time, then holds: back for the roof, in to the rooms, back, towards the switch, towards the room that stays lit, back |
 | 0.63 s | 5.43 s | The roof lands 0.17 s before "ghar" |
 | 1.6 to 2.65 s | 6.4 to 7.45 s | Lamps go on 0.17 s apart, before "light" |
 | 4.23 s | 9.03 s | The strip has landed; then its switch flips |

@@ -46,4 +46,4 @@ The checks find faults. They do not measure whether people will like a video. Th
 
 ## Licence and credits
 
-Text: [CC BY 4.0](LICENSE.md). Code in `examples/`, and code pieces inside the text: [MIT](LICENSE-CODE.md). Ideas we learned from other projects are named in [CREDITS.md](CREDITS.md).
+Text: [CC BY 4.0](LICENSE.md). Code in `examples/` and `tools/check/`, and code pieces inside the text: [MIT](LICENSE-CODE.md). Ideas we learned from other projects are named in [CREDITS.md](CREDITS.md).

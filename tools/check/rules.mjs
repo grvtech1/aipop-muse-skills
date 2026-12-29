@@ -16,6 +16,8 @@ const TOP_BAR = 240;
 const EDGE = 3;       // px of slack at a zone line
 const MOVE = 8;       // px in 0.1 s before a text counts as moving
 const CROSS = 4;      // px of shared depth before two texts overlap
+// The longest camera move of motion-with-a-job, in seconds. A test keeps the two equal.
+export const LONGEST_MOVE = 0.9;
 const SKILL = new URL('../../skills/paper-desk-look/SKILL.md', import.meta.url);
 // Symbols that are pictographs by Unicode but are drawn as plain text.
 const PLAIN = /[©®‼⁉™ℹ↔-↪]/u;
@@ -109,7 +111,7 @@ function paperUnder(line, text, surfaces) {
   const anchors = [[line.cx + along[0] * shift, line.cy + along[1] * shift], [line.cx, line.cy]];
   const [from, to] = span(corners(line), along);
   return surfaces.filter((s) => {
-    if (s.order > text.order || s.boxy === false || !anchors.some((anchor) => holds(s.quad, anchor))) return false;
+    if (s.order > text.order || s.marker || s.boxy === false || !anchors.some((anchor) => holds(s.quad, anchor))) return false;
     const [left, right] = span(s.quad, along), [top, bottom] = span(s.quad, down);
     return bottom - top >= line.h * 0.9 && Math.min(to, right) - Math.max(from, left) >= line.w / 2;
   }).reduce((highest, s) => (!highest || s.order > highest.order ? s : highest), null);
@@ -149,7 +151,7 @@ export function judgePlace(text, surfaces) {
     // An HTML text also belongs to the card around it, even for lines that left it wholly.
     return [paper?.quad, text.card].some((quad) => quad && !holdsAll(quad, quads[i], slack));
   });
-  if (spills) found.push(finding('FAIL', 'out-of-box', `${name} runs out of the box under it`, 'measure the words first, then draw the box to fit'));
+  if (spills) found.push(finding('FAIL', 'out-of-box', `${name} runs out of the box under it`, 'measure the words first, then draw the box to fit; a highlight stroke needs class "marker"'));
   const zone = zoneFault(text, box);
   if (zone) found.push(finding('FAIL', 'zone', `${name} ${zone[0]}`, zone[1]));
   return found;
@@ -176,4 +178,26 @@ export function judgeOverlaps(texts) {
     const crossed = quads[i].some((q) => quads[i + 1 + j].some((r) => overlapDepth(q, r) > CROSS));
     return crossed ? [finding('FAIL', 'overlap', `${quote(a.content)} and ${quote(b.content)} overlap`, 'move one, or let the first leave before the second arrives')] : [];
   }));
+}
+
+// History of one text: a sample for each time it was seen, with its sample number.
+const runsOf = (history, wanted) => history.filter(wanted).reduce((runs, sample) => {
+  const last = runs.at(-1);
+  return last && sample.index === last.at(-1).index + 1 ? runs.with(-1, [...last, sample]) : [...runs, [sample]];
+}, []);
+const lasts = (run) => run.at(-1).t - run[0].t;
+
+// The samples where a small size is a fault: at rest, always, or for half a second or more.
+// A thing that lands from small is over sooner.
+export function smallSamples(history) {
+  if (history.every((s) => s.small)) return history;
+  return runsOf(history, (s) => s.small).filter((run) => lasts(run) >= 0.5 || run.some((s) => s.atRest)).flat();
+}
+
+// The samples where the position counts: at rest; while it moves for longer than any camera
+// move, which is a drift; and all of them, if it never rests and is wrong in every one.
+export function placedSamples(history) {
+  const drifting = new Set(runsOf(history, (s) => !s.atRest).filter((run) => lasts(run) > LONGEST_MOVE).flat());
+  const alwaysWrong = history.every((s) => !s.atRest && s.place.length);
+  return history.filter((s) => s.atRest || alwaysWrong || drifting.has(s));
 }
