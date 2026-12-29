@@ -21,7 +21,7 @@ Going back is normal. When the script changes, the beat table changes with it, a
 | 8 Own checks | [quality-jury](skills/quality-jury/SKILL.md), part 1 | Every line says PASS, FAIL or NOT CHECKED |
 | 9 Jury | [quality-jury](skills/quality-jury/SKILL.md), part 3, in a **fresh** chat | The jury report is filled in |
 | 10 Fixes | [templates/fix-request.md](templates/fix-request.md) | Each fix has a before and an after still at the same second |
-| 11 Delivery | The list in START-HERE.md, with [templates/delivery-notes.md](templates/delivery-notes.md) | The notes name the worst three seconds and everything not checked |
+| 11 Delivery | The list in START-HERE.md, with [templates/delivery-notes.md](templates/delivery-notes.md) | The notes name the worst three seconds and everything not checked, and hold the pasted output of [the check](tools/check/README.md) |
 
 ## Notes on single steps
 

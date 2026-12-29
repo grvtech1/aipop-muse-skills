@@ -26,6 +26,10 @@ CHECKS
 | No request to the internet | | |
 | Loudness and peak | not set: the voice is not in yet | |
 
+CHECK SCRIPT OUTPUT
+node tools/check/check.mjs <video.mp4> --page <index.html>
+(paste every line it prints; if you could not run it, write "not run" and why)
+
 THE WORST THREE SECONDS
 From   s to   s, because ...
 

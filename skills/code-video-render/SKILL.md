@@ -99,13 +99,13 @@ ffprobe -v error -count_frames -select_streams v -show_entries stream=codec_name
 - [ ] No frame at a cut is empty: look at the frame before, at and after each cut.
 - [ ] The file has sound only if you added it. The picture files have no audio track.
 
-**Motion measure** (optional, for finding dead stretches):
+**Motion measure**, for finding dead stretches. [The check](../../tools/check/README.md) runs it for you:
 
 ```
 ffmpeg -i file.mp4 -vf "fps=10,scale=90:160,format=gray,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=motion.txt" -f null -
 ```
 
-It writes the average change, 0 to 255, for each tenth of a second. Look for long rows near 0 that have no hold in the beat table: those stretches are dead. There is no pass mark. A travelling camera gives an average of 4 or more; light paper with one small moving object gives far less even when it is good (our example averages 1.3). So look at the frames before you change anything, and never add movement only to raise the number.
+It writes the average change, 0 to 255, for each tenth of a second. A delivery needs an average of **4 or more**, which a travelling camera gives. A 2 s stretch that averages under 1 is a warning: look there for a dead stretch that the beat table does not hold on purpose. Light paper with one small moving object gives far less: our small example averages 1.3, so it shows the method, not the pace of a delivery. Look at the frames before you change anything, and never add movement only to raise the number.
 
 ## 7. If you cannot render
 
