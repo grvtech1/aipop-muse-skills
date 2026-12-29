@@ -206,9 +206,11 @@ export function collect() {
     return !content.startsWith('url(') && /"[^"]*[^"\s][^"]*"|counters?\(/.test(content)
       && display !== 'none' && visibility === 'visible' && opacity !== '0';
   });
+  // A child of a hidden scene keeps its own display value, so the parents have to be asked too.
+  const removed = (element) => element !== null && (styleOf(element).display === 'none' || removed(element.parentElement));
   const unreadIn = (element) => {
     const style = styleOf(element);
-    if (element.closest(NOT_DRAWN) || style.display === 'none' || style.visibility !== 'visible' || opacityOf(element) < 0.1) return [];
+    if (element.closest(NOT_DRAWN) || removed(element) || style.visibility !== 'visible' || opacityOf(element) < 0.1) return [];
     const found = generated(element).map((which) => `CSS ${which} content`);
     if (element.shadowRoot && hasWords(element.shadowRoot)) found.push('a shadow root');
     if (element.matches('iframe,frame,object,embed') && element.getClientRects().length) found.push('a frame (iframe, object, embed)');

@@ -107,7 +107,7 @@ ffmpeg -i file.mp4 -vf "fps=10,scale=90:160,format=gray,tblend=all_mode=differen
 
 It writes the average change, 0 to 255, for each tenth of a second. A delivery needs an average of **4 or more**. A 2 s stretch that averages under 1 is a warning: look there for a dead stretch that the beat table does not hold on purpose. Look at the frames before you change anything, and never add movement only to raise the number.
 
-Motion must come from objects doing what the words say, and from camera moves that go to what is being said, never from drifting or shaking the whole frame. Captions, source labels, the presenter and any progress bar never move.
+Motion must come from objects doing what the words say, and from camera moves that go to what is being said, never from drifting or shaking the whole frame. Captions, source labels and the presenter never move.
 
 ## 7. If you cannot render
 

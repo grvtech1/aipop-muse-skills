@@ -10,7 +10,7 @@ node tools/check/check.mjs video.mp4 --page path/to/index.html
 
 **If the video is built from a page, the `--page` check is required.** The video check cannot see cut cards or cut text.
 
-**Motion comes from objects doing what the words say, and from camera moves that go to what is being said, never from drifting or shaking the whole frame.** A swaying frame can pass the motion number and still be a bad video. Captions, source labels, the presenter and any progress bar never move.
+**Motion comes from objects doing what the words say, and from camera moves that go to what is being said, never from drifting or shaking the whole frame.** A swaying frame can pass the motion number and still be a bad video. Captions, source labels and the presenter never move.
 
 It needs Node 20 or newer, and `ffmpeg` and `ffprobe` on the PATH. `--page` also needs what the example's `render.mjs` needs (`npm i playwright`, `npx playwright install chromium`), installed in the folder you run it from or above `tools/check`. `CHROME_PATH` works as it does there.
 

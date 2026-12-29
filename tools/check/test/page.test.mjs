@@ -210,6 +210,14 @@ ${contract ? `window.seek=(t)=>{${seek}};` : ''}</script>`);
     await only({ svg: shown, html: '<style>#a::after{content:"";display:block;width:9px;height:9px}</style><div id="a"></div>' }, []);
   });
 
+  test('words inside a hidden scene are not reported, words that are drawn still are', async () => {
+    const shown = words(100, 600, 'ordinary words');
+    const css = '<style>#a::after{content:"words from CSS"}</style>';
+    await only({ svg: shown, html: `${css}<div style="display:none"><div id="a"></div></div>` }, []);
+    await only({ svg: shown, html: `<div style="display:none"><div id="h"></div></div><script>document.getElementById('h').attachShadow({mode:'open'}).innerHTML='<p>hidden words</p>'</script>` }, []);
+    await only({ svg: shown, html: `${css}<div id="a" style="display:contents"></div>` }, ['FAIL unread']);
+  });
+
   test('a seek that swallows its own error fails', async () => {
     const [found] = await only({ svg: words(100, 800, 'still here'), seek: 'try{drawTheRest(t)}catch(e){}' }, ['FAIL seek-error']);
     assert.match(found.text, /drawTheRest/);
