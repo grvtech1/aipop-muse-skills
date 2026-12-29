@@ -105,7 +105,7 @@ ffprobe -v error -count_frames -select_streams v -show_entries stream=codec_name
 ffmpeg -i file.mp4 -vf "fps=10,scale=90:160,format=gray,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=motion.txt" -f null -
 ```
 
-It writes the average change, 0 to 255, for each tenth of a second. A delivery needs an average of **4 or more**. A 2 s stretch that averages under 1 is a warning: look there for a dead stretch that the beat table does not hold on purpose. Look at the frames before you change anything, and never add movement only to raise the number.
+It writes the average change, 0 to 255, for each tenth of a second. An average under **4** is a warning, not a fault. A 2 s stretch that averages under 1 is a warning: look there for a dead stretch that the beat table does not hold on purpose. Look at the frames before you change anything, and never add movement only to raise the number: a calm video with a low number is better than a busy one with a high number.
 
 Motion must come from objects doing what the words say, and from camera moves that go to what is being said, never from drifting or shaking the whole frame. Captions, source labels and the presenter never move.
 

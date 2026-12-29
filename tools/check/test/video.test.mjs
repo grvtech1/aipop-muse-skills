@@ -73,16 +73,17 @@ describe('a whole file', () => {
 describe('motion limits', () => {
   test('the pass marks are the ones written in code-video-render', () => {
     const skill = readFileSync(new URL('../../../skills/code-video-render/SKILL.md', import.meta.url), 'utf8');
-    const mean = Number(skill.match(/average of \*\*(\d+) or more\*\*/)?.[1]);
+    const mean = Number(skill.match(/average under \*\*(\d+)\*\* is a warning/)?.[1]);
     const still = Number(skill.match(/2 s stretch that averages under (\d+) is a warning/)?.[1]);
-    assert.deepEqual(names(judgeMotion(samples(Array(40).fill(mean - 0.01))).findings, 'FAIL'), ['motion']);
+    assert.deepEqual(names(judgeMotion(samples(Array(40).fill(mean - 0.01))).findings, 'WARN'), ['motion']);
     assert.deepEqual(judgeMotion(samples(Array(40).fill(mean))).findings, []);
     assert.deepEqual(names(judgeMotion(samples([...Array(20).fill(still - 0.01), ...Array(20).fill(20)])).findings), ['still']);
     assert.ok(!skill.includes('Motion measure** (optional'));
   });
-  test('a mean under 4 fails', () => {
+  test('a mean under 4 is a warning, never a fail', () => {
     const result = judgeMotion(samples(Array(40).fill(3.9)));
-    assert.deepEqual(names(result.findings, 'FAIL'), ['motion']);
+    assert.deepEqual(names(result.findings, 'WARN'), ['motion']);
+    assert.deepEqual(names(result.findings, 'FAIL'), []);
     assert.equal(judgeMotion(samples(Array(40).fill(4))).findings.length, 0);
   });
   test('a still window of 2 s is a warning with its start time', () => {
@@ -132,9 +133,11 @@ describe('video files', () => {
     assert.deepEqual(names((await checkVideo(short)).findings), ['silent-end']);
   });
 
-  test('a still video fails motion, and a still stretch is a warning', async () => {
+  test('a still video and a still stretch are warnings', async () => {
     const dead = makeVideo(dir, 'dead.mp4', { parts: [['still', 3]] });
-    assert.deepEqual(names((await checkVideo(dead)).findings, 'FAIL'), ['motion']);
+    const { findings } = await checkVideo(dead);
+    assert.deepEqual(names(findings, 'FAIL'), []);
+    assert.deepEqual(names(findings, 'WARN').sort(), ['motion', 'still']);
     const half = makeVideo(dir, 'half.mp4', { parts: [['moving', 5], ['still', 3]] });
     const warnings = (await checkVideo(half)).findings.filter((f) => f.what === 'still');
     assert.equal(warnings.length, 1);

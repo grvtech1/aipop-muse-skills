@@ -10,7 +10,7 @@ node tools/check/check.mjs video.mp4 --page path/to/index.html
 
 **If the video is built from a page, the `--page` check is required.** The video check cannot see cut cards or cut text.
 
-**Motion comes from objects doing what the words say, and from camera moves that go to what is being said, never from drifting or shaking the whole frame.** A swaying frame can pass the motion number and still be a bad video. Captions, source labels and the presenter never move.
+**Motion comes from objects doing what the words say, and from camera moves that go to what is being said, never from drifting or shaking the whole frame.** The motion number is only a warning: swaying, zooming and loose flying objects raise it and make the video worse. Captions, source labels and the presenter never move.
 
 It needs Node 20 or newer, and `ffmpeg` and `ffprobe` on the PATH. `--page` also needs what the example's `render.mjs` needs (`npm i playwright`, `npx playwright install chromium`), installed in the folder you run it from or above `tools/check`. `CHROME_PATH` works as it does there.
 
@@ -22,7 +22,7 @@ It needs Node 20 or newer, and `ffmpeg` and `ffprobe` on the PATH. `--page` also
 | every frame of its length decodes, without errors | text running out of the box under it |
 | with sound: -14 LUFS (+/-0.5), true peak at most -1 dBTP | text outside the zones of [paper-desk-look](../../skills/paper-desk-look/SKILL.md) |
 | with sound: at most 0.3 s of silence at the end | text smaller than that skill's minimum |
-| motion (marks in [code-video-render](../../skills/code-video-render/SKILL.md)) | two texts overlapping; characters the font cannot draw; emoji (warning) |
+| little motion is a warning (marks in [code-video-render](../../skills/code-video-render/SKILL.md)) | two texts overlapping; characters the font cannot draw; emoji (warning) |
 | writes `<name>-contact.png`, one frame per second | no readable text at all; words it cannot read (shadow root, iframe, CSS content); errors that `seek` catches itself |
 
 A page needs the seek contract.

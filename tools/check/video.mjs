@@ -63,7 +63,7 @@ export function judgeMotion(samples) {
   const from = Math.max(0, Math.round(lowest.from * 10) / 10);
   const findings = [];
   if (mean < MOTION.meanMin) {
-    findings.push(finding('FAIL', 'motion', `average change ${mean.toFixed(2)}, needs ${MOTION.meanMin}`, 'let the camera travel and objects do what the words say; never move only for the number'));
+    findings.push(finding('WARN', 'motion', `average change ${mean.toFixed(2)}, usual is ${MOTION.meanMin} or more`, 'look for a sentence whose object does nothing; never add zoom, drift or loose objects to raise the number'));
   }
   if (lowest.mean < MOTION.windowMin) {
     findings.push({ ...finding('WARN', 'still', `2 s with average change ${lowest.mean.toFixed(2)}`, 'give these seconds an action, or write the hold in the beat table', from), until: from + size / 10 });
